@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#667eea">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+  <title>个人信息 - 在线笔记</title>
+  <link href="/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding-top: 20px;
+    }
+
+    .profile-container {
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 0 15px;
+    }
+
+    .profile-card {
+      background: white;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .profile-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 30px;
+      text-align: center;
+      color: white;
+    }
+
+    .avatar-section {
+      position: relative;
+      display: inline-block;
+    }
+
+    .avatar-preview {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+      border: 4px solid white;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .avatar-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar-preview .avatar-icon {
+      font-size: 3rem;
+      color: white;
+    }
+
+    .avatar-preview .avatar-text {
+      font-size: 2rem;
+      color: white;
+      font-weight: bold;
+    }
+
+    .change-avatar-btn {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: white;
+      border: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #667eea;
+      font-size: 0.9rem;
+    }
+
+    .change-avatar-btn:hover {
+      background: #f0f0f0;
+    }
+
+    .username {
+      font-size: 1.4rem;
+      font-weight: bold;
+      margin-top: 15px;
+    }
+
+    .signature-preview {
+      font-size: 0.9rem;
+      opacity: 0.9;
+      margin-top: 5px;
+    }
+
+    .role-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.2);
+      font-size: 0.8rem;
+      margin-top: 10px;
+    }
+
+    .profile-body {
+      padding: 25px;
+    }
+
+    .info-item {
+      display: flex;
+      align-items: center;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      background: #f8f9fa;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .info-item:hover {
+      background: #e9ecef;
+      transform: translateX(5px);
+    }
+
+    .info-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.1rem;
+      margin-right: 15px;
+    }
+
+    .info-content {
+      flex: 1;
+    }
+
+    .info-label {
+      font-size: 0.85rem;
+      color: #666;
+    }
+
+    .info-value {
+      font-size: 1rem;
+      color: #333;
+      font-weight: 500;
+    }
+
+    .info-arrow {
+      color: #ccc;
+      font-size: 1.2rem;
+    }
+
+    .edit-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .edit-modal.show {
+      display: flex;
+    }
+
+    .edit-modal-content {
+      background: white;
+      border-radius: 20px;
+      padding: 25px;
+      width: 90%;
+      max-width: 400px;
+    }
+
+    .edit-modal-header {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .edit-input {
+      width: 100%;
+      padding: 12px 15px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 1rem;
+      margin-bottom: 15px;
+    }
+
+    .edit-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .edit-textarea {
+      width: 100%;
+      padding: 12px 15px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 1rem;
+      resize: none;
+      height: 100px;
+    }
+
+    .edit-textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .edit-btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .edit-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .edit-btn-cancel {
+      background: #e0e0e0;
+      color: #666;
+    }
+
+    .edit-btn-confirm {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .avatar-options {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .avatar-option {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    .avatar-option:hover {
+      transform: scale(1.1);
+    }
+
+    .avatar-option.selected {
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+    }
+
+    .upload-btn {
+      width: 100%;
+      padding: 15px;
+      border: 2px dashed #667eea;
+      border-radius: 10px;
+      background: transparent;
+      color: #667eea;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .upload-btn:hover {
+      background: #f8f9ff;
+    }
+
+    .upload-preview {
+      text-align: center;
+      margin-top: 15px;
+      display: none;
+    }
+
+    .upload-preview img {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #667eea;
+    }
+
+    .back-btn {
+      color: white;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .back-btn:hover {
+      color: rgba(255, 255, 255, 0.8);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="profile-container">
+    <a href="/" class="back-btn mb-3">
+      <i class="bi bi-arrow-left"></i> 返回首页
+    </a>
+
+    <div class="profile-card">
+      <div class="profile-header">
+        <div class="avatar-section">
+          <div class="avatar-preview" id="avatarPreview">
+            <i class="bi bi-person avatar-icon"></i>
+          </div>
+          <button class="change-avatar-btn" onclick="showAvatarModal()">
+            <i class="bi bi-camera"></i>
+          </button>
+        </div>
+        <div class="username" id="usernameDisplay">加载中...</div>
+        <div class="signature-preview" id="signaturePreview">设置个性签名</div>
+        <div class="role-badge" id="roleBadge">用户</div>
+      </div>
+
+      <div class="profile-body">
+        <div class="info-item" onclick="showEditUsernameModal()">
+          <div class="info-icon">
+            <i class="bi bi-person"></i>
+          </div>
+          <div class="info-content">
+            <div class="info-label">用户名</div>
+            <div class="info-value" id="usernameValue">-</div>
+          </div>
+          <div class="info-arrow">
+            <i class="bi bi-chevron-right"></i>
+          </div>
+        </div>
+
+        <div class="info-item" onclick="showEditSignatureModal()">
+          <div class="info-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <i class="bi bi-chat-left-quote"></i>
+          </div>
+          <div class="info-content">
+            <div class="info-label">个性签名</div>
+            <div class="info-value" id="signatureValue">未设置</div>
+          </div>
+          <div class="info-arrow">
+            <i class="bi bi-chevron-right"></i>
+          </div>
+        </div>
+
+        <div class="info-item" onclick="showAvatarModal()">
+          <div class="info-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+            <i class="bi bi-image"></i>
+          </div>
+          <div class="info-content">
+            <div class="info-label">头像</div>
+            <div class="info-value">点击更换</div>
+          </div>
+          <div class="info-arrow">
+            <i class="bi bi-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="edit-modal" id="usernameModal">
+    <div class="edit-modal-content">
+      <div class="edit-modal-header">修改用户名</div>
+      <input type="text" class="edit-input" id="usernameInput" placeholder="请输入新用户名" maxlength="20">
+      <div class="edit-btn-group">
+        <button class="edit-btn edit-btn-cancel" onclick="closeModal('usernameModal')">取消</button>
+        <button class="edit-btn edit-btn-confirm" onclick="saveUsername()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="edit-modal" id="signatureModal">
+    <div class="edit-modal-content">
+      <div class="edit-modal-header">修改个性签名</div>
+      <textarea class="edit-textarea" id="signatureInput" placeholder="请输入个性签名（最多100字）" maxlength="100"></textarea>
+      <div class="edit-btn-group">
+        <button class="edit-btn edit-btn-cancel" onclick="closeModal('signatureModal')">取消</button>
+        <button class="edit-btn edit-btn-confirm" onclick="saveSignature()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="edit-modal" id="avatarModal">
+    <div class="edit-modal-content">
+      <div class="edit-modal-header">更换头像</div>
+
+      <button class="upload-btn" onclick="document.getElementById('avatarFileInput').click()">
+        <i class="bi bi-upload me-2"></i>上传图片
+      </button>
+      <input type="file" id="avatarFileInput" accept="image/*" style="display: none;" onchange="handleFileSelect(event)">
+
+      <div class="upload-preview" id="uploadPreview">
+        <img id="uploadPreviewImg" src="" alt="预览">
+        <button class="btn btn-sm btn-danger mt-2" onclick="clearUpload()">清除</button>
+      </div>
+
+      <p class="text-center text-muted mt-3 mb-2">或选择预设头像</p>
+      <div class="avatar-options" id="avatarOptions"></div>
+
+      <div class="edit-btn-group mt-3">
+        <button class="edit-btn edit-btn-cancel" onclick="closeModal('avatarModal')">取消</button>
+        <button class="edit-btn edit-btn-confirm" onclick="saveAvatar()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const avatarColors = [
+      { bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', text: '紫' },
+      { bg: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', text: '粉' },
+      { bg: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', text: '蓝' },
+      { bg: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', text: '绿' },
+      { bg: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)', text: '橙' },
+      { bg: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)', text: '淡' },
+      { bg: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)', text: '玫' },
+      { bg: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)', text: '桃' },
+      { bg: 'linear-gradient(135deg, #6a11cb 0%, #2575fc 100%)', text: '靛' },
+      { bg: 'linear-gradient(135deg, #f12711 0%, #f5af19 100%)', text: '火' }
+    ];
+
+    let currentAvatar = '';
+    let selectedColorIndex = -1;
+    let uploadedImageUrl = '';
+
+    function initAvatarOptions() {
+      const container = document.getElementById('avatarOptions');
+      container.innerHTML = '';
+      avatarColors.forEach((color, index) => {
+        const div = document.createElement('div');
+        div.className = 'avatar-option';
+        div.style.background = color.bg;
+        div.textContent = color.text;
+        div.onclick = () => selectColorOption(index);
+        container.appendChild(div);
+      });
+    }
+
+    function selectColorOption(index) {
+      selectedColorIndex = index;
+      uploadedImageUrl = '';
+      document.getElementById('uploadPreview').style.display = 'none';
+      document.querySelectorAll('.avatar-option').forEach((opt, i) => {
+        opt.classList.toggle('selected', i === index);
+      });
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        alert('请选择图片文件');
+        return;
+      }
+
+      if (file.size > 6 * 1024 * 1024) {
+        alert('图片大小不能超过6MB');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById('uploadPreviewImg').src = e.target.result;
+        document.getElementById('uploadPreview').style.display = 'block';
+        uploadedImageUrl = e.target.result;
+        selectedColorIndex = -1;
+        document.querySelectorAll('.avatar-option').forEach(opt => opt.classList.remove('selected'));
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearUpload() {
+      document.getElementById('avatarFileInput').value = '';
+      document.getElementById('uploadPreview').style.display = 'none';
+      uploadedImageUrl = '';
+    }
+
+    async function loadProfile() {
+      try {
+        const res = await fetch('/api/user/profile', { credentials: 'include' });
+        const data = await res.json();
+        if (data.code === 200) {
+          updateProfileDisplay(data.data);
+        } else if (data.code === 401) {
+          location.href = '/login';
+        }
+      } catch (err) {
+        console.error('加载用户信息失败:', err);
+      }
+    }
+
+    function updateProfileDisplay(user) {
+      document.getElementById('usernameDisplay').textContent = user.username;
+      document.getElementById('usernameValue').textContent = user.username;
+
+      const roleNames = { admin: '管理员', sales: '业务员', user: '普通用户' };
+      document.getElementById('roleBadge').textContent = roleNames[user.role] || '用户';
+
+      if (user.signature) {
+        document.getElementById('signatureValue').textContent = user.signature;
+        document.getElementById('signaturePreview').textContent = user.signature;
+      } else {
+        document.getElementById('signatureValue').textContent = '未设置';
+        document.getElementById('signaturePreview').textContent = '设置个性签名';
+      }
+
+      updateAvatarPreview(user.avatar);
+      currentAvatar = user.avatar;
+    }
+
+    function updateAvatarPreview(avatar) {
+      const preview = document.getElementById('avatarPreview');
+      if (!avatar) {
+        preview.innerHTML = '<i class="bi bi-person avatar-icon"></i>';
+        return;
+      }
+
+      if (avatar.startsWith('http') || avatar.startsWith('/') || avatar.startsWith('data:')) {
+        preview.innerHTML = `<img src="${avatar}" alt="头像">`;
+      } else {
+        const colorIndex = parseInt(avatar) || 0;
+        const color = avatarColors[colorIndex % avatarColors.length];
+        preview.innerHTML = `<div class="avatar-text">${color.text}</div>`;
+        preview.style.background = color.bg;
+      }
+    }
+
+    function showAvatarModal() {
+      document.getElementById('avatarModal').classList.add('show');
+      initAvatarOptions();
+    }
+
+    function showEditUsernameModal() {
+      document.getElementById('usernameModal').classList.add('show');
+      document.getElementById('usernameInput').value = document.getElementById('usernameValue').textContent;
+    }
+
+    function showEditSignatureModal() {
+      document.getElementById('signatureModal').classList.add('show');
+      const currentSig = document.getElementById('signatureValue').textContent;
+      document.getElementById('signatureInput').value = currentSig === '未设置' ? '' : currentSig;
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.remove('show');
+    }
+
+    async function saveUsername() {
+      const username = document.getElementById('usernameInput').value.trim();
+      if (!username) {
+        alert('用户名不能为空');
+        return;
+      }
+      if (username.length < 3) {
+        alert('用户名至少3位');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/user/profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ username, signature: document.getElementById('signatureValue').textContent === '未设置' ? '' : document.getElementById('signatureValue').textContent })
+        });
+        const data = await res.json();
+        if (data.code === 200) {
+          closeModal('usernameModal');
+          updateProfileDisplay({ ...data.data, signature: data.data.signature || '' });
+          showToast('用户名修改成功');
+        } else {
+          alert(data.message);
+        }
+      } catch (err) {
+        alert('修改失败');
+      }
+    }
+
+    async function saveSignature() {
+      const signature = document.getElementById('signatureInput').value.trim();
+      if (signature.length > 100) {
+        alert('签名最多100字');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/user/profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            username: document.getElementById('usernameValue').textContent,
+            signature: signature
+          })
+        });
+        const data = await res.json();
+        if (data.code === 200) {
+          closeModal('signatureModal');
+          updateProfileDisplay({ ...data.data, signature: data.data.signature || '' });
+          showToast('签名修改成功');
+        } else {
+          alert(data.message);
+        }
+      } catch (err) {
+        alert('修改失败');
+      }
+    }
+
+    async function saveAvatar() {
+      let avatar;
+      if (uploadedImageUrl) {
+        avatar = uploadedImageUrl;
+      } else if (selectedColorIndex >= 0) {
+        avatar = String(selectedColorIndex);
+      } else {
+        alert('请选择头像');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/user/avatar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ avatar })
+        });
+        const data = await res.json();
+        if (data.code === 200) {
+          closeModal('avatarModal');
+          updateAvatarPreview(avatar);
+          showToast('头像修改成功');
+        } else {
+          alert(data.message);
+        }
+      } catch (err) {
+        alert('修改失败');
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); color: white; padding: 15px 30px; border-radius: 10px; z-index: 2000;';
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2000);
+    }
+
+    document.querySelectorAll('.edit-modal').forEach(modal => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.remove('show');
+        }
+      });
+    });
+
+    loadProfile();
+  </script>
+</body>
+
+</html>

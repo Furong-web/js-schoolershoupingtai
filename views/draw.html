@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#667eea">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+  <title>手写笔记 - 在线笔记</title>
+  <link href="/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    body {
+      background: #f5f7fa;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .navbar {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 12px 20px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+    }
+
+    .navbar-brand {
+      color: white;
+      font-size: 1.3rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .btn-save-draw {
+      background: #28a745;
+      color: white;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 20px;
+    }
+
+    .btn-save-draw:hover {
+      background: #218838;
+      color: white;
+    }
+
+    .toolbar-container {
+      position: fixed;
+      left: 10px;
+      top: 70px;
+      bottom: 20px;
+      width: 60px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
+      padding: 15px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 50;
+    }
+
+    .tool-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      background: #f0f0f0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      transition: all 0.2s;
+    }
+
+    .tool-btn:hover {
+      background: #e0e0e0;
+    }
+
+    .tool-btn.active {
+      border-color: #667eea;
+      background: #667eea;
+      color: white;
+    }
+
+    .color-picker-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    .color-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #ddd;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .color-btn:hover {
+      transform: scale(1.15);
+    }
+
+    .color-btn.active {
+      border-color: #333;
+      box-shadow: 0 0 0 2px #667eea;
+    }
+
+    .size-slider {
+      width: 40px;
+      writing-mode: vertical-lr;
+      direction: rtl;
+      margin-top: 10px;
+    }
+
+    .canvas-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-color, #ffffff);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .main-canvas-wrapper {
+      position: fixed;
+      top: 65px;
+      left: 80px;
+      right: 10px;
+      bottom: 10px;
+      border-radius: 12px;
+      box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+
+    #drawCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      z-index: 1;
+    }
+
+    #textContainer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    #textContainer.text-mode {
+      pointer-events: auto;
+    }
+
+    .size-preview {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 5px;
+    }
+
+    .size-dot {
+      background: #333;
+      border-radius: 50%;
+    }
+
+    .action-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .btn-action {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .btn-undo {
+      background: #ffc107;
+      color: #333;
+    }
+
+    .btn-clear {
+      background: #dc3545;
+      color: white;
+    }
+
+    .btn-redo {
+      background: #17a2b8;
+      color: white;
+    }
+
+    .text-toolbar {
+      position: fixed;
+      background: white;
+      padding: 10px 15px;
+      border-radius: 10px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      display: none;
+      z-index: 200;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .text-toolbar.show {
+      display: flex;
+    }
+
+    .text-toolbar input[type="text"] {
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      padding: 8px 12px;
+      font-size: 16px;
+      min-width: 200px;
+    }
+
+    .text-toolbar input[type="color"] {
+      width: 35px;
+      height: 35px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .text-toolbar button {
+      padding: 8px 15px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .text-toolbar .btn-add-text {
+      background: #667eea;
+      color: white;
+    }
+
+    .text-toolbar .btn-cancel-text {
+      background: #6c757d;
+      color: white;
+    }
+
+    .text-element {
+      position: absolute;
+      cursor: move;
+      padding: 8px 12px;
+      border: 2px dashed transparent;
+      border-radius: 4px;
+      min-width: 50px;
+      min-height: 30px;
+      font-family: Arial, sans-serif;
+      white-space: nowrap;
+    }
+
+    .text-element:hover {
+      border-color: #667eea;
+    }
+
+    .text-element.selected {
+      border-color: #667eea;
+      background: rgba(102, 126, 234, 0.1);
+    }
+
+    .text-element.editing {
+      border-color: #28a745;
+      background: rgba(40, 167, 69, 0.1);
+    }
+
+    .edit-input-overlay {
+      position: absolute;
+      border: 2px solid #667eea;
+      border-radius: 4px;
+      padding: 5px 10px;
+      font-size: inherit;
+      font-family: inherit;
+      min-width: 100px;
+      background: white;
+      z-index: 300;
+    }
+
+    .text-actions {
+      position: absolute;
+      top: -35px;
+      left: 0;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+      padding: 5px;
+      display: none;
+      gap: 5px;
+    }
+
+    .text-element.selected .text-actions,
+    .text-element:hover .text-actions {
+      display: flex;
+    }
+
+    .text-action-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+    }
+
+    .text-action-btn.edit {
+      background: #007bff;
+      color: white;
+    }
+
+    .text-action-btn.delete {
+      background: #dc3545;
+      color: white;
+    }
+
+    .resize-handle {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: #667eea;
+      border-radius: 50%;
+      bottom: -6px;
+      right: -6px;
+      cursor: se-resize;
+      display: none;
+    }
+
+    .text-element.selected .resize-handle {
+      display: block;
+    }
+
+    @media (max-width: 768px) {
+      .toolbar-container {
+        left: 5px;
+        width: 50px;
+        padding: 10px 5px;
+      }
+
+      .tool-btn {
+        width: 35px;
+        height: 35px;
+        font-size: 1rem;
+      }
+
+      .main-canvas-wrapper {
+        top: 60px;
+        left: 60px;
+        right: 5px;
+        bottom: 5px;
+      }
+    }
+
+    .bg-selector {
+      position: fixed;
+      top: 60px;
+      right: 10px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      padding: 15px;
+      display: none;
+      z-index: 150;
+      min-width: 220px;
+    }
+
+    .bg-selector.show {
+      display: block;
+    }
+
+    .bg-selector-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 12px;
+      text-align: center;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 10px;
+    }
+
+    .bg-section {
+      margin-bottom: 12px;
+    }
+
+    .bg-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .bg-section-title {
+      font-size: 0.8rem;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .bg-color-picker {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bg-color-picker input[type="color"] {
+      width: 40px;
+      height: 30px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 2px;
+    }
+
+    .bg-color-picker span {
+      font-size: 0.8rem;
+      color: #333;
+      font-family: monospace;
+    }
+
+    .bg-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-start;
+    }
+
+    .bg-option {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+
+    .bg-option:hover {
+      background: #f5f5f5;
+    }
+
+    .bg-option.active {
+      background: rgba(102, 126, 234, 0.1);
+      border: 2px solid #667eea;
+    }
+
+    .bg-preview {
+      width: 45px;
+      height: 45px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      margin-bottom: 4px;
+    }
+
+    .bg-option span {
+      font-size: 0.65rem;
+      color: #666;
+    }
+
+    .bg-blank {
+      background: var(--bg-color, #ffffff);
+    }
+
+    .bg-lines {
+      background: var(--bg-color, #ffffff);
+      background-image: repeating-linear-gradient(0deg,
+          transparent,
+          transparent 19px,
+          var(--line-color, #c0c0c0) 19px,
+          var(--line-color, #c0c0c0) 20px);
+      background-size: 100% 20px;
+    }
+
+    .bg-grid {
+      background: var(--bg-color, #ffffff);
+      background-image:
+        linear-gradient(var(--line-color, #c0c0c0) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line-color, #c0c0c0) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .bg-dots {
+      background: var(--bg-color, #ffffff);
+      background-image: radial-gradient(var(--line-color, #c0c0c0) 1px, transparent 1px);
+      background-size: 15px 15px;
+    }
+
+    .bg-mizi {
+      background: var(--bg-color, #ffffff);
+      background-image:
+        linear-gradient(var(--line-color, #c0c0c0) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line-color, #c0c0c0) 1px, transparent 1px),
+        linear-gradient(var(--mizi-color, #ff6b6b) 1px, transparent 1px),
+        linear-gradient(90deg, var(--mizi-color, #ff6b6b) 1px, transparent 1px);
+      background-size: 50% 50%, 50% 50%, 50% 50%, 50% 50%;
+      background-position: center center;
+    }
+
+    .canvas-bg-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .canvas-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      border-radius: 12px;
+    }
+
+    .canvas-bg.blank {
+      background: var(--bg-color, #ffffff);
+    }
+
+    .canvas-bg.lines {
+      background-color: var(--bg-color, #ffffff);
+      background-image: repeating-linear-gradient(0deg,
+          transparent,
+          transparent 29px,
+          var(--line-color, #add8e6) 29px,
+          var(--line-color, #add8e6) 30px);
+    }
+
+    .canvas-bg.grid {
+      background-color: var(--bg-color, #ffffff);
+      background-image:
+        linear-gradient(var(--line-color, #c0c0c0) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line-color, #c0c0c0) 1px, transparent 1px);
+      background-size: 25px 25px;
+    }
+
+    .canvas-bg.dots {
+      background-color: var(--bg-color, #ffffff);
+      background-image: radial-gradient(var(--line-color, #a0a0a0) 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+
+    .canvas-bg.mizi {
+      background-color: var(--bg-color, #ffffff);
+      background-image:
+        linear-gradient(var(--line-color, #d3d3d3) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line-color, #d3d3d3) 1px, transparent 1px),
+        linear-gradient(var(--mizi-color, #ff6b6b) 1.5px, transparent 1.5px),
+        linear-gradient(90deg, var(--mizi-color, #ff6b6b) 1.5px, transparent 1.5px);
+      background-size: 50% 50%, 50% 50%, 50% 50%, 50% 50%;
+      background-position: center center;
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="navbar">
+    <div class="d-flex justify-content-between align-items-center w-100">
+      <a class="navbar-brand" href="/">
+        <i class="bi bi-arrow-left me-2"></i>手写笔记
+      </a>
+      <div class="d-flex gap-2">
+        <button class="btn btn-light btn-sm" id="textModeBtn">
+          <i class="bi bi-fonts"></i> 打字
+        </button>
+        <button class="btn btn-light btn-sm" id="bgModeBtn" title="底板样式">
+          <i class="bi bi-grid-3x3"></i> 底板
+        </button>
+        <button class="btn btn-save-draw" id="saveBtn">
+          <i class="bi bi-check-lg me-1"></i>保存
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="bg-selector" id="bgSelector">
+    <div class="bg-selector-title">底板样式设置</div>
+    <div class="bg-section">
+      <div class="bg-section-title">背景颜色</div>
+      <div class="bg-color-picker">
+        <input type="color" id="bgColorPicker" value="#ffffff">
+        <span id="bgColorHex">#ffffff</span>
+      </div>
+    </div>
+    <div class="bg-section">
+      <div class="bg-section-title">底板样式</div>
+      <div class="bg-options">
+        <div class="bg-option active" data-bg="blank" title="空白">
+          <div class="bg-preview bg-blank"></div>
+          <span>空白</span>
+        </div>
+        <div class="bg-option" data-bg="lines" title="横线">
+          <div class="bg-preview bg-lines"></div>
+          <span>横线</span>
+        </div>
+        <div class="bg-option" data-bg="grid" title="网格">
+          <div class="bg-preview bg-grid"></div>
+          <span>网格</span>
+        </div>
+        <div class="bg-option" data-bg="dots" title="点阵">
+          <div class="bg-preview bg-dots"></div>
+          <span>点阵</span>
+        </div>
+        <div class="bg-option" data-bg="mizi" title="米字格">
+          <div class="bg-preview bg-mizi"></div>
+          <span>米字格</span>
+        </div>
+      </div>
+    </div>
+    <div class="bg-section" id="lineColorSection">
+      <div class="bg-section-title">底板颜色</div>
+      <div class="bg-color-picker">
+        <input type="color" id="lineColorPicker" value="#c0c0c0">
+        <span id="lineColorHex">#c0c0c0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar-container">
+    <button class="tool-btn active" data-tool="pen" title="画笔">
+      <i class="bi bi-pen"></i>
+    </button>
+    <button class="tool-btn" data-tool="marker" title="荧光笔">
+      <i class="bi bi-highlighter"></i>
+    </button>
+    <button class="tool-btn" data-tool="eraser" title="橡皮擦">
+      <i class="bi bi-eraser"></i>
+    </button>
+
+    <hr style="width: 100%; margin: 5px 0;">
+
+    <div class="color-picker-container">
+      <div class="color-btn active" style="background: #000;" data-color="#000"></div>
+      <div class="color-btn" style="background: #dc3545;" data-color="#dc3545"></div>
+      <div class="color-btn" style="background: #28a745;" data-color="#28a745"></div>
+      <div class="color-btn" style="background: #007bff;" data-color="#007bff"></div>
+      <div class="color-btn" style="background: #ffc107;" data-color="#ffc107"></div>
+      <div class="color-btn" style="background: #17a2b8;" data-color="#17a2b8"></div>
+      <input type="color" id="customColor" value="#000000"
+        style="width: 30px; height: 30px; border: none; cursor: pointer; margin-top: 5px;">
+    </div>
+
+    <hr style="width: 100%; margin: 5px 0;">
+
+    <div class="size-preview">
+      <div class="size-dot" id="sizePreview"></div>
+    </div>
+    <input type="range" class="size-slider" id="sizeSlider" min="1" max="50" value="3">
+
+    <div class="action-btns">
+      <button class="btn-action btn-undo" id="undoBtn" title="撤销">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </button>
+      <button class="btn-action btn-redo" id="redoBtn" title="重做">
+        <i class="bi bi-arrow-clockwise"></i>
+      </button>
+      <button class="btn-action btn-clear" id="clearBtn" title="清空">
+        <i class="bi bi-trash"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="main-canvas-wrapper">
+    <div class="canvas-container" id="canvasContainer">
+      <div class="canvas-bg-container" id="canvasBgContainer">
+        <div class="canvas-bg blank" id="canvasBg"></div>
+      </div>
+      <canvas id="drawCanvas"></canvas>
+      <div id="textContainer"></div>
+    </div>
+  </div>
+
+  <div class="text-toolbar" id="textToolbar">
+    <input type="text" id="textInput" placeholder="输入文字...">
+    <input type="color" id="textColor" value="#000000">
+    <select id="textSize" style="padding: 5px; border-radius: 5px; border: 1px solid #ddd;">
+      <option value="14">小</option>
+      <option value="18" selected>中</option>
+      <option value="24">大</option>
+      <option value="32">特大</option>
+      <option value="48">超大</option>
+    </select>
+    <button class="btn-add-text" id="confirmTextBtn">添加</button>
+    <button class="btn-cancel-text" id="cancelTextBtn">取消</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    const textContainer = document.getElementById('textContainer');
+    const canvasContainer = document.getElementById('canvasContainer');
+
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+    let currentTool = 'pen';
+    let currentColor = '#000000';
+    let currentSize = 3;
+    let currentOpacity = 1;
+    let pressure = 1;
+
+    let history = [];
+    let historyIndex = -1;
+    let maxHistory = 50;
+
+    let textMode = false;
+    let selectedTextElement = null;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let isDragging = false;
+    let editingTextElement = null;
+    let isResizing = false;
+    let currentBg = 'blank';
+    let bgColor = '#ffffff';
+    let lineColor = '#c0c0c0';
+    const miziColor = '#ff6b6b';
+
+    function initCanvas() {
+      const container = canvasContainer;
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      updateCssVariables();
+      applyCanvasBackground('blank');
+
+      textContainer.classList.remove('text-mode');
+
+      saveState();
+    }
+
+    function updateCssVariables() {
+      document.documentElement.style.setProperty('--bg-color', bgColor);
+      document.documentElement.style.setProperty('--line-color', lineColor);
+      document.documentElement.style.setProperty('--mizi-color', miziColor);
+      updateBgPreviewColors();
+    }
+
+    function updateBgPreviewColors() {
+      document.querySelectorAll('.bg-preview').forEach(preview => {
+        preview.style.setProperty('--bg-color', bgColor);
+        preview.style.setProperty('--line-color', lineColor);
+        preview.style.setProperty('--mizi-color', miziColor);
+      });
+    }
+
+    function applyCanvasBackground(bgType) {
+      const canvasBg = document.getElementById('canvasBg');
+      const canvasBgContainer = document.getElementById('canvasBgContainer');
+
+      canvasBg.className = 'canvas-bg ' + bgType;
+
+      const lineColorSection = document.getElementById('lineColorSection');
+      if (lineColorSection) {
+        lineColorSection.style.display = bgType === 'blank' ? 'none' : 'block';
+      }
+    }
+
+    function toggleBgSelector() {
+      document.getElementById('bgSelector').classList.toggle('show');
+    }
+
+    function selectBg(bgType) {
+      currentBg = bgType;
+      applyCanvasBackground(bgType);
+      document.querySelectorAll('.bg-option').forEach(opt => {
+        opt.classList.toggle('active', opt.dataset.bg === bgType);
+      });
+      document.getElementById('bgSelector').classList.remove('show');
+      saveState();
+    }
+
+    function handleBgColorChange(color) {
+      bgColor = color;
+      document.getElementById('bgColorHex').textContent = color;
+      updateCssVariables();
+    }
+
+    function handleLineColorChange(color) {
+      lineColor = color;
+      document.getElementById('lineColorHex').textContent = color;
+      updateCssVariables();
+    }
+
+    function resizeCanvas() {
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      canvas.width = canvasContainer.clientWidth;
+      canvas.height = canvasContainer.clientHeight;
+      ctx.putImageData(imageData, 0, 0);
+      saveState();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      let x, y;
+
+      if (e.touches && e.touches.length > 0) {
+        x = e.touches[0].clientX - rect.left;
+        y = e.touches[0].clientY - rect.top;
+        pressure = e.touches[0].force || 0.5;
+      } else {
+        x = e.clientX - rect.left;
+        y = e.clientY - rect.top;
+        pressure = e.pressure || 0.5;
+      }
+
+      return { x, y };
+    }
+
+    function startDrawing(e) {
+      if (textMode || editingTextElement) return;
+      if (e.target.classList.contains('text-element') || e.target.classList.contains('text-action-btn')) return;
+
+      e.preventDefault();
+      isDrawing = true;
+
+      const pos = getPointerPos(e);
+      lastX = pos.x;
+      lastY = pos.y;
+
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, getActualSize() / 2, 0, Math.PI * 2);
+      ctx.fillStyle = getBrushColor();
+      ctx.fill();
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+
+      e.preventDefault();
+
+      const pos = getPointerPos(e);
+
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.strokeStyle = getBrushColor();
+      ctx.lineWidth = getActualSize();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (currentTool === 'eraser') {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.strokeStyle = 'rgba(0,0,0,1)';
+      } else {
+        ctx.globalCompositeOperation = 'source-over';
+      }
+
+      ctx.stroke();
+
+      lastX = pos.x;
+      lastY = pos.y;
+    }
+
+    function stopDrawing() {
+      if (isDrawing) {
+        isDrawing = false;
+        saveState();
+      }
+    }
+
+    function getActualSize() {
+      if (currentTool === 'eraser') {
+        return currentSize * 3;
+      }
+      return Math.max(1, currentSize * pressure);
+    }
+
+    function getBrushColor() {
+      const alpha = currentTool === 'marker' ? 0.3 : (currentOpacity * pressure);
+      const hex = currentColor.replace('#', '');
+      const r = parseInt(hex.substr(0, 2), 16);
+      const g = parseInt(hex.substr(2, 2), 16);
+      const b = parseInt(hex.substr(4, 2), 16);
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    function saveState() {
+      if (historyIndex < history.length - 1) {
+        history = history.slice(0, historyIndex + 1);
+      }
+
+      history.push(canvas.toDataURL());
+      if (history.length > maxHistory) {
+        history.shift();
+      }
+      historyIndex = history.length - 1;
+    }
+
+    function undo() {
+      if (historyIndex > 0) {
+        historyIndex--;
+        loadState(history[historyIndex]);
+      }
+    }
+
+    function redo() {
+      if (historyIndex < history.length - 1) {
+        historyIndex++;
+        loadState(history[historyIndex]);
+      }
+    }
+
+    function loadState(state) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+      };
+      img.src = state;
+    }
+
+    function clearCanvas() {
+      if (confirm('确定要清空画布吗？')) {
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        textContainer.innerHTML = '';
+        saveState();
+      }
+    }
+
+    function saveDrawing() {
+      const title = prompt('请输入笔记标题：', '手写笔记_' + new Date().toLocaleString().slice(0, 16));
+
+      if (!title) return;
+
+      ctx.globalCompositeOperation = 'source-over';
+
+      renderTextToCanvas();
+
+      const noteContent = canvas.toDataURL('image/png');
+
+      fetch('/api/note', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          title: title,
+          content: noteContent,
+          is_public: 0
+        })
+      })
+        .then(res => {
+          console.log('Response status:', res.status);
+          return res.json();
+        })
+        .then(data => {
+          console.log('Response data:', data);
+          if (data.code === 200) {
+            alert('保存成功！');
+            location.href = '/';
+          } else {
+            alert(data.message || '保存失败，请重试');
+          }
+        })
+        .catch(err => {
+          console.error('Save error:', err);
+          alert('保存失败: ' + err.message);
+        });
+    }
+
+    function renderTextToCanvas() {
+      const textElements = document.querySelectorAll('.text-element');
+      textElements.forEach(el => {
+        const text = el.textContent.replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim();
+        if (!text) return;
+
+        const color = el.style.color || '#000000';
+        const fontSize = parseInt(el.style.fontSize) || 18;
+        const left = parseInt(el.style.left) || 0;
+        const top = parseInt(el.style.top) || 0;
+
+        ctx.font = `${fontSize}px Arial, sans-serif`;
+        ctx.fillStyle = color;
+        ctx.fillText(text, left + 8, top + fontSize);
+      });
+    }
+
+    document.getElementById('textModeBtn').addEventListener('click', () => {
+      textMode = !textMode;
+      document.getElementById('textToolbar').classList.toggle('show', textMode);
+      document.getElementById('textModeBtn').classList.toggle('btn-primary', textMode);
+      document.getElementById('textModeBtn').classList.toggle('btn-light', !textMode);
+      document.getElementById('textContainer').classList.toggle('text-mode', textMode);
+
+      if (!textMode) {
+        document.getElementById('textToolbar').classList.remove('show');
+      }
+    });
+
+    document.getElementById('bgModeBtn').addEventListener('click', toggleBgSelector);
+
+    document.getElementById('bgColorPicker').addEventListener('input', (e) => {
+      handleBgColorChange(e.target.value);
+    });
+
+    document.getElementById('lineColorPicker').addEventListener('input', (e) => {
+      handleLineColorChange(e.target.value);
+    });
+
+    document.querySelectorAll('.bg-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        selectBg(opt.dataset.bg);
+      });
+    });
+
+    document.getElementById('confirmTextBtn').addEventListener('click', () => {
+      const text = document.getElementById('textInput').value.trim();
+      const color = document.getElementById('textColor').value;
+      const fontSize = document.getElementById('textSize').value;
+
+      if (text) {
+        addTextElement(text, color, fontSize);
+        document.getElementById('textInput').value = '';
+      }
+    });
+
+    function addTextElement(text, color, fontSize) {
+      const containerRect = canvasContainer.getBoundingClientRect();
+      const centerX = containerRect.width / 2 - 100;
+      const centerY = containerRect.height / 2 - 20;
+
+      const div = document.createElement('div');
+      div.className = 'text-element';
+      div.textContent = text;
+      div.style.color = color;
+      div.style.fontSize = fontSize + 'px';
+      div.style.left = centerX + 'px';
+      div.style.top = centerY + 'px';
+
+      const actionsDiv = document.createElement('div');
+      actionsDiv.className = 'text-actions';
+      actionsDiv.innerHTML = `
+        <button class="text-action-btn edit" title="编辑"><i class="bi bi-pencil"></i></button>
+        <button class="text-action-btn delete" title="删除"><i class="bi bi-trash"></i></button>
+      `;
+      div.appendChild(actionsDiv);
+
+      const resizeHandle = document.createElement('div');
+      resizeHandle.className = 'resize-handle';
+      div.appendChild(resizeHandle);
+
+      textContainer.appendChild(div);
+
+      actionsDiv.querySelector('.edit').addEventListener('click', (e) => {
+        e.stopPropagation();
+        startEditText(div);
+      });
+
+      actionsDiv.querySelector('.delete').addEventListener('click', (e) => {
+        e.stopPropagation();
+        div.remove();
+        saveState();
+      });
+
+      div.addEventListener('mousedown', startDrag);
+      div.addEventListener('touchstart', startDrag, { passive: false });
+
+      resizeHandle.addEventListener('mousedown', startResize);
+      resizeHandle.addEventListener('touchstart', startResize, { passive: false });
+
+      div.addEventListener('click', (e) => {
+        if (!editingTextElement) {
+          selectTextElement(div);
+        }
+      });
+
+      saveState();
+    }
+
+    function selectTextElement(el) {
+      document.querySelectorAll('.text-element').forEach(elem => elem.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedTextElement = el;
+    }
+
+    function startEditText(el) {
+      if (editingTextElement === el) return;
+
+      if (editingTextElement) {
+        finishEditText();
+      }
+
+      editingTextElement = el;
+      el.classList.add('editing');
+      el.classList.remove('selected');
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'edit-input-overlay';
+      input.value = el.textContent;
+      input.style.color = el.style.color;
+      input.style.fontSize = el.style.fontSize;
+
+      input.addEventListener('blur', () => {
+        finishEditText();
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          finishEditText();
+        }
+        if (e.key === 'Escape') {
+          cancelEditText();
+        }
+      });
+
+      el.appendChild(input);
+      input.focus();
+      input.select();
+    }
+
+    function finishEditText() {
+      if (!editingTextElement) return;
+
+      const input = editingTextElement.querySelector('input.edit-input-overlay');
+      if (input) {
+        const newText = input.value.trim();
+        if (newText) {
+          editingTextElement.textContent = newText;
+          editingTextElement.appendChild(editingTextElement.querySelector('.text-actions'));
+          editingTextElement.appendChild(editingTextElement.querySelector('.resize-handle'));
+        } else {
+          editingTextElement.remove();
+        }
+      }
+
+      editingTextElement.classList.remove('editing');
+      editingTextElement = null;
+      saveState();
+    }
+
+    function cancelEditText() {
+      if (!editingTextElement) return;
+
+      const input = editingTextElement.querySelector('input.edit-input-overlay');
+      if (input) {
+        input.remove();
+      }
+
+      editingTextElement.classList.remove('editing');
+      editingTextElement = null;
+    }
+
+    let startX, startY, startWidth, startHeight;
+
+    function startResize(e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (editingTextElement) {
+        finishEditText();
+      }
+
+      isDragging = true;
+      isResizing = true;
+      selectedTextElement = e.target.parentElement;
+
+      const rect = selectedTextElement.getBoundingClientRect();
+      const containerRect = canvasContainer.getBoundingClientRect();
+
+      startX = e.touches ? e.touches[0].clientX : e.clientX;
+      startY = e.touches ? e.touches[0].clientY : e.clientY;
+      startWidth = selectedTextElement.offsetWidth;
+      startHeight = selectedTextElement.offsetHeight;
+
+      document.addEventListener('mousemove', handleResize);
+      document.addEventListener('mouseup', stopResize);
+      document.addEventListener('touchmove', handleResize, { passive: false });
+      document.addEventListener('touchend', stopResize);
+    }
+
+    function handleResize(e) {
+      if (!isResizing || !selectedTextElement) return;
+
+      e.preventDefault();
+
+      let clientX, clientY;
+      if (e.touches) {
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+      } else {
+        clientX = e.clientX;
+        clientY = e.clientY;
+      }
+
+      const deltaX = clientX - startX;
+      const deltaY = clientY - startY;
+
+      const newWidth = Math.max(50, startWidth + deltaX);
+      const newHeight = Math.max(30, startHeight + deltaY);
+
+      const currentFontSize = parseInt(selectedTextElement.style.fontSize) || 18;
+      selectedTextElement.style.minWidth = newWidth + 'px';
+      selectedTextElement.style.fontSize = Math.max(12, currentFontSize * (newWidth / startWidth)) + 'px';
+    }
+
+    function stopResize() {
+      isResizing = false;
+      isDragging = false;
+      document.removeEventListener('mousemove', handleResize);
+      document.removeEventListener('mouseup', stopResize);
+      document.removeEventListener('touchmove', handleResize);
+      document.removeEventListener('touchend', stopResize);
+      saveState();
+    }
+
+    function startDrag(e) {
+      if (editingTextElement) return;
+      if (e.target.classList.contains('text-action-btn') || e.target.classList.contains('resize-handle')) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (e.target.classList.contains('text-element')) {
+        selectTextElement(e.target);
+      }
+
+      isDragging = true;
+      selectedTextElement = e.target.closest('.text-element');
+
+      const rect = selectedTextElement.getBoundingClientRect();
+      const containerRect = canvasContainer.getBoundingClientRect();
+
+      if (e.touches) {
+        dragOffsetX = e.touches[0].clientX - rect.left;
+        dragOffsetY = e.touches[0].clientY - rect.top;
+      } else {
+        dragOffsetX = e.clientX - rect.left;
+        dragOffsetY = e.clientY - rect.top;
+      }
+
+      document.addEventListener('mousemove', handleDrag);
+      document.addEventListener('mouseup', stopDrag);
+      document.addEventListener('touchmove', handleDrag, { passive: false });
+      document.addEventListener('touchend', stopDrag);
+    }
+
+    function handleDrag(e) {
+      if (!isDragging || !selectedTextElement) return;
+
+      e.preventDefault();
+
+      const containerRect = canvasContainer.getBoundingClientRect();
+      let clientX, clientY;
+
+      if (e.touches) {
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+      } else {
+        clientX = e.clientX;
+        clientY = e.clientY;
+      }
+
+      let newX = clientX - containerRect.left - dragOffsetX;
+      let newY = clientY - containerRect.top - dragOffsetY;
+
+      newX = Math.max(0, Math.min(newX, containerRect.width - selectedTextElement.offsetWidth));
+      newY = Math.max(0, Math.min(newY, containerRect.height - selectedTextElement.offsetHeight));
+
+      selectedTextElement.style.left = newX + 'px';
+      selectedTextElement.style.top = newY + 'px';
+    }
+
+    function stopDrag() {
+      isDragging = false;
+      document.removeEventListener('mousemove', handleDrag);
+      document.removeEventListener('mouseup', stopDrag);
+      document.removeEventListener('touchmove', handleDrag);
+      document.removeEventListener('touchend', stopDrag);
+
+      if (selectedTextElement) {
+        saveState();
+      }
+    }
+
+    document.getElementById('cancelTextBtn').addEventListener('click', () => {
+      textMode = false;
+      document.getElementById('textToolbar').classList.remove('show');
+      document.getElementById('textModeBtn').classList.add('btn-light');
+      document.getElementById('textModeBtn').classList.remove('btn-primary');
+      document.getElementById('textInput').value = '';
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', clearCanvas);
+    document.getElementById('undoBtn').addEventListener('click', undo);
+    document.getElementById('redoBtn').addEventListener('click', redo);
+    document.getElementById('saveBtn').addEventListener('click', saveDrawing);
+
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+
+    canvas.addEventListener('touchstart', startDrawing, { passive: false });
+    canvas.addEventListener('touchmove', draw, { passive: false });
+    canvas.addEventListener('touchend', stopDrawing);
+    canvas.addEventListener('touchcancel', stopDrawing);
+
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (editingTextElement) {
+          finishEditText();
+        }
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTool = btn.dataset.tool;
+      });
+    });
+
+    document.querySelectorAll('.color-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentColor = btn.dataset.color;
+        document.getElementById('customColor').value = currentColor;
+      });
+    });
+
+    document.getElementById('customColor').addEventListener('input', (e) => {
+      currentColor = e.target.value;
+      document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+    });
+
+    document.getElementById('sizeSlider').addEventListener('input', (e) => {
+      currentSize = parseInt(e.target.value);
+      updateSizePreview();
+    });
+
+    function updateSizePreview() {
+      const preview = document.getElementById('sizePreview');
+      preview.style.width = currentSize + 'px';
+      preview.style.height = currentSize + 'px';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        e.preventDefault();
+        undo();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
+        e.preventDefault();
+        redo();
+      }
+      if (e.key === 'Delete' && selectedTextElement && !editingTextElement) {
+        selectedTextElement.remove();
+        selectedTextElement = null;
+        saveState();
+      }
+      if (e.key === 'Escape') {
+        if (editingTextElement) {
+          cancelEditText();
+        } else {
+          document.querySelectorAll('.text-element').forEach(el => el.classList.remove('selected'));
+          selectedTextElement = null;
+          textMode = false;
+          document.getElementById('textToolbar').classList.remove('show');
+        }
+      }
+    });
+
+    canvas.addEventListener('click', (e) => {
+      if (editingTextElement) return;
+
+      if (textMode && !e.target.classList.contains('text-element')) {
+        document.querySelectorAll('.text-element').forEach(el => el.classList.remove('selected'));
+        selectedTextElement = null;
+      } else if (!textMode && !e.target.classList.contains('text-element')) {
+        document.querySelectorAll('.text-element').forEach(el => el.classList.remove('selected'));
+        selectedTextElement = null;
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const bgSelector = document.getElementById('bgSelector');
+      const bgBtn = document.getElementById('bgModeBtn');
+      if (!bgSelector.contains(e.target) && !bgBtn.contains(e.target)) {
+        bgSelector.classList.remove('show');
+      }
+    });
+
+    window.addEventListener('load', () => {
+      updateSizePreview();
+      initCanvas();
+    });
+
+    async function loadUserInfo() {
+      try {
+        const res = await fetch('/api/user/current', { credentials: 'include' });
+        const data = await res.json();
+        if (data.code !== 200) {
+          location.href = '/login';
+        }
+      } catch (err) {
+        location.href = '/login';
+      }
+    }
+
+    loadUserInfo();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js')
+          .then((registration) => {
+            console.log('SW registered:', registration.scope);
+          })
+          .catch((error) => {
+            console.log('SW registration failed:', error);
+          });
+      });
+    }
+  </script>
+</body>
+
+</html>
